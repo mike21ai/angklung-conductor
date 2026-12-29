@@ -135,7 +135,7 @@ function assignHands(hands) {
 
 // Returns true when a flick repeats the note that is already sounding.
 function readMelodyHand(conductor, hand, time) {
-  const { leftHanded, looseness, flickThreshold, response } = settings;
+  const { leftHanded, looseness, flickThreshold, response, signCount } = settings;
   const features = extractFeatures(hand.world, leftHanded);
   const { note, scores } = classify(features, hand.y, {
     prevNote: conductor.note,
@@ -143,6 +143,7 @@ function readMelodyHand(conductor, hand, time) {
     zones: state.zones,
     laShape: state.laShape,
     looseness,
+    signCount,
   });
   conductor.scores = scores;
   if (state.training) {

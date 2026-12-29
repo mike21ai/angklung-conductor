@@ -8,7 +8,7 @@ test('reads notes, octaves and lyrics', () => {
   assert.equal(song.count, 8);
   assert.equal(song.skipped, 1);
   assert.equal(song.lines[0].text, 'first line');
-  assert.deepEqual(song.lines[0].notes[3], { note: 7, octave: 0 });
+  assert.deepEqual(song.lines[0].notes[3], { note: 0, octave: 1 });
   assert.deepEqual(song.lines[0].notes[4], { note: 1, octave: 1 });
 });
 

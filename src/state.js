@@ -87,6 +87,10 @@ export const settings = {
   get octaveOn() {
     return $('octave').value === 'on';
   },
+  // The left index already gives a high Do, so its own sign is only used when octave control is off.
+  get signCount() {
+    return this.octaveOn ? 7 : 8;
+  },
   get looseness() {
     return $('looseness').value / 100;
   },

@@ -22,6 +22,20 @@ test('recognises a hanging hand as La when that shape is chosen', () => {
   assert.equal(classify(featuresOf(LA_POSES.hanging), 0.45, { laShape: 'hanging' }).note, 5);
 });
 
+test('without a high Do sign, a raised fist is La and never high Do', () => {
+  const fist = featuresOf(POSES[0]);
+  assert.equal(classify(fist, 0.8, { signCount: 7 }).note, 0);
+  for (const height of [0.45, 0.25, 0.1]) assert.equal(classify(fist, height, { signCount: 7 }).note, 5);
+});
+
+test('without a high Do sign, every fist is Do when La has another shape', () => {
+  const samples = { 0: [toVector(featuresOf(POSES[0]), 0.7)], 7: [toVector(featuresOf(POSES[7]), 0.15)] };
+  for (const height of [0.8, 0.5, 0.15]) {
+    const options = { laShape: 'hanging', signCount: 7, samples };
+    assert.equal(classify(featuresOf(POSES[7]), height, options).note, 0);
+  }
+});
+
 test('recorded samples replace the built-in shape', () => {
   const thumbsOut = { fingers: [0, 1, 0.05], palm: [0, -0.05, 1], curl: [1, 1, 0, 0], thumb: 'spread' };
   const features = featuresOf(thumbsOut);

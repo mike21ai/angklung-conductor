@@ -51,6 +51,7 @@ export function refreshSigns() {
 
   $('laShape').value = state.laShape;
   rows.forEach((row, note) => {
+    row.hidden = note >= settings.signCount;
     const own = state.samples[note] && note !== LA;
     row.querySelector('span').textContent = signHint(note) + (own ? ' (yours)' : '');
   });
@@ -60,7 +61,7 @@ export function refreshSigns() {
 export function markSigns(activeNotes, scores) {
   rows.forEach((row, note) => {
     row.classList.toggle('active', activeNotes.includes(note));
-    row.style.setProperty('--score', scores ? Math.min(1, scores[note]).toFixed(2) : 0);
+    row.style.setProperty('--score', scores ? Math.min(1, scores[note] ?? 0).toFixed(2) : 0);
   });
 }
 

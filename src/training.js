@@ -4,7 +4,7 @@ import { sensitivityFromThreshold } from './motion.js';
 import { silenceConductors } from './conductor.js';
 import { closePanels, isCameraOn, notify, wakeControls } from './panels.js';
 import { drawSign, refreshSigns, signHint } from './signGuide.js';
-import { $, NOTE_NAMES, app, conductors, save, state } from './state.js';
+import { $, NOTE_NAMES, app, conductors, save, settings, state } from './state.js';
 
 const FLICK_STEP = 8;
 const FLICKS_NEEDED = 4;
@@ -25,6 +25,7 @@ const hasTraining = () => Object.keys(state.samples).length > 0;
 function showNotePicker() {
   const { step } = state.training;
   [...$('notePicker').children].forEach((button, i) => {
+    button.hidden = i < FLICK_STEP && i >= settings.signCount;
     button.ariaPressed = i === step;
     button.classList.toggle('recorded', Boolean(state.samples[i]));
   });
@@ -69,7 +70,7 @@ function pickStep(step) {
 function nextStep() {
   const { step } = state.training;
   if (step === FLICK_STEP) endTraining(true);
-  else selectStep(step + 1);
+  else selectStep(step + 1 < settings.signCount ? step + 1 : FLICK_STEP);
 }
 
 function finishStep() {
@@ -141,7 +142,7 @@ function recordSign(features, hand) {
   refreshSigns();
   showNotePicker();
 
-  const similar = findSimilar(state.samples, step, true);
+  const similar = findSimilar(state.samples, step, true, settings.signCount);
   if (similar === null) return finishStep();
   const advice =
     FISTS.includes(step) && FISTS.includes(similar)
@@ -159,8 +160,10 @@ export function recordFrame(conductor, hand, features, time) {
 }
 
 export function warnAboutSimilarSamples() {
-  for (const note of Object.keys(state.samples).map(Number)) {
-    const similar = findSimilar(state.samples, note);
+  const { signCount } = settings;
+  const recorded = Object.keys(state.samples).map(Number);
+  for (const note of recorded.filter((n) => n < signCount)) {
+    const similar = findSimilar(state.samples, note, false, signCount);
     if (similar === null) continue;
     const name = NOTE_NAMES[note];
     notify(

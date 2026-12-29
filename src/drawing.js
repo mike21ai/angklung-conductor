@@ -51,31 +51,26 @@ function videoToStage(w, h) {
 function drawFistLines(g, right, toY) {
   const left = right - 180;
   const { top, middle, bottom } = state.zones;
-  const upper = toY(state.laShape === 'fist' ? top : middle);
-  const lower = toY(state.laShape === 'fist' ? bottom : middle);
-  strokeLine(
-    g,
-    [
-      [left, upper],
-      [right, upper],
-    ],
-    COLORS.guide,
-    3,
-  );
-  label(g, "Fist above: Do'", left, upper);
-  if (state.laShape === 'fist') {
+  const laIsFist = state.laShape === 'fist';
+  const hasHighDo = settings.signCount === 8;
+  const line = (y, above) => {
     strokeLine(
       g,
       [
-        [left, lower],
-        [right, lower],
+        [left, y],
+        [right, y],
       ],
       COLORS.guide,
       3,
     );
-    label(g, 'Fist between: La', left, lower);
-  }
-  label(g, 'Fist below: Do', left, lower, { below: true });
+    label(g, above, left, y);
+  };
+  if (!laIsFist && !hasHighDo) return;
+
+  const lowest = toY(laIsFist ? bottom : middle);
+  if (hasHighDo) line(toY(laIsFist ? top : middle), "Fist above: Do'");
+  if (laIsFist) line(lowest, hasHighDo ? 'Fist between: La' : 'Fist above: La');
+  label(g, 'Fist below: Do', left, lowest, { below: true });
 }
 
 function drawHarmonyLine(g, left, right, y, isOn) {
@@ -306,7 +301,9 @@ function countPlaying() {
     if (!sound || sound.note === null) continue;
     const hasEnded = audio.noteLength && performance.now() - soundedAt > audio.noteLength * 1000 + 250;
     if (hasEnded) continue;
-    melody[sound.note] = Math.max(melody[sound.note], sound.players.melody);
+    const isHighDo = sound.note === 0 && sound.octave === 1;
+    const played = isHighDo ? 7 : sound.note;
+    melody[played] = Math.max(melody[played], sound.players.melody);
     if (!sound.chord) continue;
     chordSemitones(sound.chord).forEach((semi, i) => {
       const column = columnOf(semi);

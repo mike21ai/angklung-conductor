@@ -8,12 +8,14 @@ Play an angklung ensemble by conducting in front of a webcam. The angklung is a 
 
 The **right hand** chooses the note. Hold the sign for a long note, and make a small flick to repeat it.
 
-| Do | Re | Mi | Fa | Sol | La | Si | High Do |
-| :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| <img src="assets/signs/do.svg" width="80" alt="Fist"> | <img src="assets/signs/re.svg" width="80" alt="Open hand, palm forward"> | <img src="assets/signs/mi.svg" width="80" alt="Flat hand, palm down"> | <img src="assets/signs/fa.svg" width="80" alt="Index finger down"> | <img src="assets/signs/sol.svg" width="80" alt="Hand on edge, thumb up"> | <img src="assets/signs/la.svg" width="80" alt="Hanging hand"> | <img src="assets/signs/si.svg" width="80" alt="Index finger and thumb"> | <img src="assets/signs/do_high.svg" width="80" alt="Fist"> |
-| Low fist | Open hand | Palm down | Index down | Hand on edge | Hanging hand, or a fist at shoulder height | Index and thumb | High fist |
+| Do | Re | Mi | Fa | Sol | La | Si |
+| :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| <img src="assets/signs/do.svg" width="80" alt="Fist"> | <img src="assets/signs/re.svg" width="80" alt="Open hand, palm forward"> | <img src="assets/signs/mi.svg" width="80" alt="Flat hand, palm down"> | <img src="assets/signs/fa.svg" width="80" alt="Index finger down"> | <img src="assets/signs/sol.svg" width="80" alt="Hand on edge, thumb up"> | <img src="assets/signs/la.svg" width="80" alt="Hanging hand"> | <img src="assets/signs/si.svg" width="80" alt="Index finger and thumb"> |
+| Low fist | Open hand | Palm down | Index down | Hand on edge | Hanging hand, or a fist at shoulder height | Index and thumb |
 
 La is a fist at shoulder height by default, because the hanging hand is easily confused with Mi and Fa. You can change it in Settings.
+
+High Do is the Do sign with the left index finger pointing up. If you turn octave control off, a high fist plays high Do instead.
 
 The **left hand** controls the rest:
 
@@ -32,7 +34,7 @@ You can also record your own hand shapes (all of them, or only the note you want
 1. **Camera picture.** The browser reads the webcam. Nothing leaves your device.
 2. **Hand points.** MediaPipe Hand Landmarker finds 21 points on each hand. It is a pretrained model from Google, used here as it is.
 3. **Measurements.** The app turns the points into numbers, such as how straight each finger is and which way the palm faces.
-4. **Scores.** Written rules give each of the eight signs a score from those numbers, and the best score wins. If you recorded your own signs, the app also compares your hand with the recordings, using a nearest neighbour method.
+4. **Scores.** Written rules give each of the seven signs a score from those numbers, and the best score wins. If you recorded your own signs, the app also compares your hand with the recordings, using a nearest neighbour method.
 
 This is what happens on every camera frame:
 
@@ -41,7 +43,7 @@ flowchart TD
     A[Webcam frame] --> B["MediaPipe hand model<br/>21 points per hand"]
     B --> C{Which side of the screen?}
     C -->|Right hand| D["Measure the hand<br/>fingers, palm, height"]
-    D --> E["Score the 8 signs<br/>rules and your recordings"]
+    D --> E["Score the 7 signs<br/>rules and your recordings"]
     E --> F{Hand resting or low?}
     F -->|Yes| G[Silence]
     F -->|No| H{Is the shape steady?}
@@ -57,9 +59,9 @@ flowchart TD
 
 ### Why La is a fist by default
 
-![All eight signs with the 21 points found by MediaPipe, and how the app reads each one](docs/signs-with-points.svg)
+![All seven signs with the 21 points found by MediaPipe, and how the app reads each one](docs/signs-with-points.svg)
 
-These are real results: the hand model and the rules were run on the eight drawings, with Do placed low and High Do placed high in the picture. Seven signs are read correctly. The hanging La is read as Mi, because both are open hands with the palm down. That is why the app uses a fist at shoulder height for La.
+These are real results: the hand model and the rules were run on the seven drawings, with Do placed low in the picture. Six signs are read correctly. The hanging La is read as Mi, because both are open hands with the palm down. That is why the app uses a fist at shoulder height for La.
 
 ## If notes come late or wrong notes slip in
 

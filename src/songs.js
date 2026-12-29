@@ -42,8 +42,7 @@ function mostCommon(values) {
 
 function toStep({ degree, ticks }, normalTicks) {
   const octave = Math.max(-1, Math.min(1, ticks - normalTicks));
-  const isHighDo = degree === 1 && octave === 1;
-  return isHighDo ? { note: 7, octave: 0 } : { note: degree - 1, octave };
+  return { note: degree - 1, octave };
 }
 
 // The octave used most counts as normal, which leaves the left hand as little to do as possible.

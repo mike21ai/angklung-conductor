@@ -8,6 +8,7 @@ import {
   updateSound,
 } from './conductor.js';
 import { isCameraOn, notify, toggleFullscreen, togglePanel } from './panels.js';
+import { refreshSigns } from './signGuide.js';
 import { stepBack } from './songGuide.js';
 import { turnOffCamera, turnOnCamera } from './tracker.js';
 import { $, NOTE_NAMES, audio, conductors, keyInput, save, settings, state } from './state.js';
@@ -64,9 +65,12 @@ function setOctaveControl(isOn) {
   save('octave', $('octave').value);
   state.guideShownAt = performance.now();
   conductors.forEach((conductor) => conductor.octaveControl.reset());
+  refreshSigns();
   if (isOn) document.querySelector('input[name=leftMode][value=raise]').checked = true;
   notify(
-    isOn ? 'Left index up: high octave. Down: low octave. Anything else: normal.' : 'Octave control off',
+    isOn
+      ? 'Left index up: high octave. Down: low octave. Anything else: normal.'
+      : 'Octave control off. A high fist now plays high Do.',
   );
 }
 

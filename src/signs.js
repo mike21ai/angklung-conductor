@@ -60,18 +60,20 @@ export function extractFeatures(worldLandmarks, isLeftHand = false) {
 
 // Do, La and high Do can all be fists, so height decides between them. The borders shift a
 // little in favour of the note that is already sounding.
-function fistScores(height, zones, prevNote, laShape) {
+function fistScores(height, zones, prevNote, laShape, hasHighDo) {
   const margin = 0.035;
   if (laShape === 'fist') {
     const top = zones.top + (prevNote === HIGH_DO ? margin : -margin);
     const bottom = zones.bottom + (prevNote === DO ? -margin : margin);
-    return { low: height > bottom, middle: height <= bottom && height >= top, high: height < top };
+    const isHigh = hasHighDo && height < top;
+    return { low: height > bottom, middle: height <= bottom && !isHigh, high: isHigh };
   }
+  if (!hasHighDo) return { low: true, middle: false, high: false };
   const border = zones.middle + ({ [HIGH_DO]: margin, [DO]: -margin }[prevNote] ?? 0);
   return { low: height > border, middle: false, high: height <= border };
 }
 
-function ruleScores(f, height, zones, prevNote, laShape) {
+function ruleScores(f, height, zones, prevNote, laShape, signCount) {
   const down = (v) => v[1];
   const otherFingers = Math.max(...f.openness.slice(1));
   const flat = mean(f.straightness) * ramp(f.compactness, 0.2, 0.7);
@@ -100,7 +102,7 @@ function ruleScores(f, height, zones, prevNote, laShape) {
       notFa
     : 0;
   const fist = closed * (1 - 0.6 * flat) * notFa * (1 - thumbDown) * (1 - hanging);
-  const position = fistScores(height, zones, prevNote, laShape);
+  const position = fistScores(height, zones, prevNote, laShape, signCount > HIGH_DO);
 
   const scores = Array(8).fill(0);
   scores[DO] = fist * position.low;
@@ -111,7 +113,7 @@ function ruleScores(f, height, zones, prevNote, laShape) {
   scores[LA] = Math.max(hanging, fist * position.middle);
   scores[TI] = f.openness[0] * ramp(-down(f.indexDirection), 0.4, 0.7) * (1 - otherFingers);
   scores[HIGH_DO] = fist * position.high;
-  return scores;
+  return scores.slice(0, signCount);
 }
 
 export function toVector(f, height) {
@@ -152,8 +154,8 @@ const builtInVectors = POSES.map((pose, note) =>
 const hasSamples = (samples, note) => samples[note]?.length > 0;
 
 function applySamples(scores, vector, samples, looseness) {
-  const distances = builtInVectors.map((builtIn, note) => {
-    if (!hasSamples(samples, note)) return sampleDistance(builtIn, vector) + 0.25;
+  const distances = scores.map((_, note) => {
+    if (!hasSamples(samples, note)) return sampleDistance(builtInVectors[note], vector) + 0.25;
     const sorted = samples[note].map((s) => sampleDistance(s, vector)).sort((a, b) => a - b);
     return mean(sorted.slice(0, 3));
   });
@@ -170,12 +172,19 @@ function applySamples(scores, vector, samples, looseness) {
 export function classify(
   features,
   height,
-  { zones = DEFAULT_ZONES, prevNote = null, samples = {}, looseness = 0.6, laShape = 'fist' } = {},
+  {
+    zones = DEFAULT_ZONES,
+    prevNote = null,
+    samples = {},
+    looseness = 0.6,
+    laShape = 'fist',
+    signCount = 8,
+  } = {},
 ) {
-  let scores = ruleScores(features, height, zones, prevNote, laShape);
+  let scores = ruleScores(features, height, zones, prevNote, laShape, signCount);
   if (Object.keys(samples).length)
     scores = applySamples(scores, toVector(features, height), samples, looseness);
-  if (prevNote !== null) scores[prevNote] += 0.1;
+  if (prevNote in scores) scores[prevNote] += 0.1;
   const best = scores.indexOf(Math.max(...scores));
   return { note: scores[best] >= NO_NOTE_BELOW ? best : null, scores };
 }
@@ -192,10 +201,10 @@ export function zonesFrom(samples) {
 }
 
 // Finds another note that would be confused with this one.
-export function findSimilar(samples, note, includeBuiltIn = false) {
+export function findSimilar(samples, note, includeBuiltIn = false, signCount = 8) {
   let closest = 0.62;
   let similar = null;
-  builtInVectors.forEach((builtIn, other) => {
+  builtInVectors.slice(0, signCount).forEach((builtIn, other) => {
     const trained = hasSamples(samples, other);
     if (other === note || (!trained && !includeBuiltIn)) return;
     const candidates = trained ? samples[other] : [builtIn];
