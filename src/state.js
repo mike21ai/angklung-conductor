@@ -5,7 +5,9 @@ import {
   FlickDetector,
   NoteStabilizer,
   OctaveControl,
+  RESPONSES,
   RestDetector,
+  ShapeWatcher,
   restLineFor,
   thresholdFromSensitivity,
 } from './motion.js';
@@ -63,6 +65,7 @@ const createConductor = (index) => ({
   pulse: 0,
   stabilizer: new NoteStabilizer(70, 200, 700),
   chordStabilizer: new NoteStabilizer(110, 160),
+  shapeWatcher: new ShapeWatcher(),
   flick: new FlickDetector(),
   octaveControl: new OctaveControl(),
   restDetector: new RestDetector(),
@@ -87,13 +90,16 @@ export const settings = {
   get looseness() {
     return $('looseness').value / 100;
   },
+  get response() {
+    return RESPONSES[$('response').value];
+  },
   get flickThreshold() {
     return thresholdFromSensitivity($('sensitivity').value / 100);
   },
 };
 
 export function restoreSettings() {
-  for (const id of ['sensitivity', 'looseness', 'octave', 'noteLength']) {
+  for (const id of ['sensitivity', 'looseness', 'octave', 'noteLength', 'response']) {
     const value = load(id);
     if (value !== null) $(id).value = value;
     $(id).addEventListener('input', (e) => save(id, e.target.value));

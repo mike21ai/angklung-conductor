@@ -54,6 +54,6 @@ restoreSettings();
 initPanels();
 initControls();
 initTraining();
-initSignGuide((note) => (isCameraOn() ? startTraining(note, true) : playBriefly(note)));
+initSignGuide((note) => (isCameraOn() ? startTraining(note) : playBriefly(note)));
 initSongGuide();
 requestAnimationFrame(loop);

@@ -20,37 +20,74 @@ function allowRecording(label) {
   $('record').textContent = label;
 }
 
+const hasTraining = () => Object.keys(state.samples).length > 0;
+
+function showNotePicker() {
+  const { step } = state.training;
+  [...$('notePicker').children].forEach((button, i) => {
+    button.ariaPressed = i === step;
+    button.classList.toggle('recorded', Boolean(state.samples[i]));
+  });
+}
+
 function showStep() {
-  const { step, single } = state.training;
-  const isSign = step < FLICK_STEP;
+  const { step, inOrder } = state.training;
+  const isSign = step !== null && step < FLICK_STEP;
+  showNotePicker();
   $('trainingSign').hidden = !isSign;
-  allowRecording('Record');
-  $('record').focus();
-  if (!isSign) {
-    say(
-      'Last step, the flick: press Record, then lift your hand slightly 4 times, as relaxed as when you play.',
-    );
+  $('record').hidden = step === null;
+  $('skipSign').hidden = !inOrder;
+  $('deleteSign').hidden = !isSign || !state.samples[step];
+  $('deleteSign').textContent = `Delete ${NOTE_NAMES[step]}`;
+  $('deleteTraining').hidden = step !== null || !hasTraining();
+  if (step === null) {
+    say('Pick the note you want to record. The other notes stay as they are.');
     return;
   }
-  const freeChoice = state.samples[step] || (single && step === LA);
+  allowRecording(state.samples[step] ? 'Record again' : 'Record');
+  $('record').focus();
+  if (!isSign) {
+    say('Flick: press Record, then lift your hand slightly 4 times, as relaxed as when you play.');
+    return;
+  }
+  const freeChoice = state.samples[step] || (!inOrder && step === LA);
   const hint = freeChoice ? 'use any shape that no other note uses' : signHint(step).toLowerCase();
   say(`${NOTE_NAMES[step]}: ${hint}. Hold it, then press Record.`);
   drawSign($('trainingSign'), step);
 }
 
-function nextStep() {
-  state.training.step++;
-  if (state.training.single || state.training.step > FLICK_STEP) endTraining(true);
-  else showStep();
+function selectStep(step) {
+  Object.assign(state.training, { step, frames: null });
+  showStep();
 }
 
-export function startTraining(step = 0, single = false) {
-  state.training = { step, single, frames: null, startAt: 0 };
+function pickStep(step) {
+  state.training.inOrder = false;
+  selectStep(step);
+}
+
+function nextStep() {
+  const { step } = state.training;
+  if (step === FLICK_STEP) endTraining(true);
+  else selectStep(step + 1);
+}
+
+function finishStep() {
+  const { step, inOrder } = state.training;
+  if (inOrder) return nextStep();
+  const name = NOTE_NAMES[step] ?? 'Flick';
+  selectStep(step);
+  say(`${name} saved. Pick another note, or press Done.`);
+}
+
+// The first training goes through all notes in order. After that, only the picked note is recorded.
+export function startTraining(note = null) {
+  const inOrder = note === null && !hasTraining();
+  state.training = { step: inOrder ? 0 : note, inOrder, frames: null, startAt: 0 };
   app.classList.add('training');
   closePanels();
   silenceConductors();
   $('trainingBar').hidden = false;
-  $('deleteTraining').hidden = !Object.keys(state.samples).length;
   showStep();
 }
 
@@ -86,7 +123,7 @@ function recordFlick(conductor, hand, time) {
   const threshold = Math.min(3.2, Math.max(0.6, typical * 0.6));
   $('sensitivity').value = Math.round(sensitivityFromThreshold(threshold) * 100);
   save('sensitivity', $('sensitivity').value);
-  nextStep();
+  finishStep();
 }
 
 function recordSign(features, hand) {
@@ -102,9 +139,10 @@ function recordSign(features, hand) {
   state.samples[step] = frames.filter((_, i) => i % 2 === 0);
   save('samples', state.samples);
   refreshSigns();
+  showNotePicker();
 
   const similar = findSimilar(state.samples, step, true);
-  if (similar === null) return nextStep();
+  if (similar === null) return finishStep();
   const advice =
     FISTS.includes(step) && FISTS.includes(similar)
       ? 'Hold them at clearly different heights'
@@ -126,7 +164,7 @@ export function warnAboutSimilarSamples() {
     if (similar === null) continue;
     const name = NOTE_NAMES[note];
     notify(
-      `Your ${name} recording is too similar to ${NOTE_NAMES[similar]}. Open Hand signs, click ${name} and record it again.`,
+      `Your ${name} recording is too similar to ${NOTE_NAMES[similar]}. Click Train signs, pick ${name} and record it again.`,
       9000,
     );
     return true;
@@ -134,18 +172,27 @@ export function warnAboutSimilarSamples() {
   return false;
 }
 
-function deleteSamples() {
+function deleteSign() {
+  const { step } = state.training;
+  delete state.samples[step];
+  save('samples', state.samples);
+  refreshSigns();
+  selectStep(step);
+  say(`${NOTE_NAMES[step]} deleted, back to the built-in shape.`);
+}
+
+function deleteAllSigns() {
   state.samples = {};
   save('samples', {});
   refreshSigns();
   endTraining();
-  notify('Training deleted, back to the built-in shapes');
+  notify('All recordings deleted, back to the built-in shapes');
 }
 
 function chooseLaShape(shape) {
   if (shape === 'custom') {
     $('laShape').value = state.laShape;
-    if (isCameraOn()) startTraining(LA, true);
+    if (isCameraOn()) startTraining(LA);
     else $('status').textContent = 'Turn on the camera first to record your La';
     return;
   }
@@ -157,10 +204,13 @@ function chooseLaShape(shape) {
 }
 
 export function initTraining() {
+  $('notePicker').innerHTML = [...NOTE_NAMES, 'Flick'].map((name) => `<button>${name}</button>`).join('');
+  [...$('notePicker').children].forEach((button, step) => (button.onclick = () => pickStep(step)));
   $('trainButton').onclick = () => (state.training ? endTraining() : startTraining());
   $('record').onclick = startRecording;
   $('skipSign').onclick = nextStep;
-  $('deleteTraining').onclick = deleteSamples;
-  $('finishTraining').onclick = () => endTraining(true);
+  $('deleteSign').onclick = deleteSign;
+  $('deleteTraining').onclick = deleteAllSigns;
+  $('finishTraining').onclick = () => endTraining();
   $('laShape').onchange = (e) => chooseLaShape(e.target.value);
 }

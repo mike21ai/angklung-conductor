@@ -1,8 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FlickDetector, NoteStabilizer, OctaveControl, RestDetector } from '../src/motion.js';
+import {
+  FlickDetector,
+  NoteStabilizer,
+  OctaveControl,
+  RESPONSES,
+  RestDetector,
+  ShapeWatcher,
+} from '../src/motion.js';
 import { POSES, makeHand } from '../src/pose.js';
-import { extractFeatures } from '../src/signs.js';
+import { extractFeatures, toVector } from '../src/signs.js';
 
 const PALM = 0.2;
 const FRAME_MS = 33;
@@ -40,6 +47,37 @@ test('ignores slow movement', () => {
     countFlicks((time) => 0.5 + 0.05 * Math.sin(time / 700), 5000),
     0,
   );
+});
+
+test('does not count the start of another sign as a flick', () => {
+  const [open, fist] = [POSES[1], POSES[0]].map((pose) => toVector(extractFeatures(makeHand(pose)), 0));
+  const flicksWhenShapeBecomes = (nextShape) => {
+    const detector = new FlickDetector();
+    const heights = [0.5, 0.5, 0.5, 0.46, 0.42, 0.42, 0.42];
+    return heights.filter((y, i) => {
+      const shape = i < 4 ? open : nextShape;
+      return detector.update(
+        [
+          [0.5, y],
+          [0.5, y - 0.1],
+        ],
+        PALM,
+        1000 + i * FRAME_MS,
+        shape,
+      );
+    }).length;
+  };
+  assert.equal(flicksWhenShapeBecomes(open), 1);
+  assert.equal(flicksWhenShapeBecomes(fist), 0);
+});
+
+test('waits longer while the hand shape is changing', () => {
+  const [open, fist] = [POSES[1], POSES[0]].map((pose) => toVector(extractFeatures(makeHand(pose)), 0.5));
+  const { balanced } = RESPONSES;
+  const watcher = new ShapeWatcher();
+  watcher.holdFor(open, 1000, balanced);
+  assert.equal(watcher.holdFor(open, 1033, balanced), balanced.steadyHold);
+  assert.equal(watcher.holdFor(fist, 1066, balanced), balanced.changingHold);
 });
 
 test('a note starts only after the sign has been held', () => {

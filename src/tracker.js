@@ -1,5 +1,5 @@
 // Runs the camera and MediaPipe, and reads both hands on every frame.
-import { classify, extractFeatures, fingerCount, handOpenness, pointing } from './signs.js';
+import { classify, extractFeatures, fingerCount, handOpenness, pointing, toVector } from './signs.js';
 import { prepareAudio, setCount, silenceConductors, updateSound } from './conductor.js';
 import { closePanels, isPanelOpen, notify, wakeControls } from './panels.js';
 import { stopSong } from './songGuide.js';
@@ -135,7 +135,7 @@ function assignHands(hands) {
 
 // Returns true when a flick repeats the note that is already sounding.
 function readMelodyHand(conductor, hand, time) {
-  const { leftHanded, looseness, flickThreshold } = settings;
+  const { leftHanded, looseness, flickThreshold, response } = settings;
   const features = extractFeatures(hand.world, leftHanded);
   const { note, scores } = classify(features, hand.y, {
     prevNote: conductor.note,
@@ -157,11 +157,12 @@ function readMelodyHand(conductor, hand, time) {
     { ...hand, x: hand.x * aspect, features, sounding: before !== null, line: state.restLine },
     time,
   );
+  conductor.stabilizer.hold = conductor.shapeWatcher.holdFor(toVector(features, hand.y), time, response);
   if (rest.silent) conductor.stabilizer.reset();
   conductor.note = rest.silent ? null : conductor.stabilizer.update(note, time, true, rest.moving);
 
   conductor.flick.threshold = flickThreshold;
-  const flicked = conductor.flick.update(hand.flickPoints, hand.size, time);
+  const flicked = conductor.flick.update(hand.flickPoints, hand.size, time, toVector(features, 0));
   const sameNote = conductor.note !== null && conductor.note === before;
   return flicked && sameNote && (note === before || note === null);
 }
@@ -169,6 +170,7 @@ function readMelodyHand(conductor, hand, time) {
 function releaseMelodyHand(conductor, time) {
   conductor.note = conductor.stabilizer.update(null, time);
   conductor.scores = null;
+  conductor.shapeWatcher.reset();
   conductor.flick.reset();
   conductor.restDetector.reset();
 }

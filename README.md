@@ -2,7 +2,7 @@
 
 Play an angklung ensemble by conducting in front of a webcam. The angklung is a bamboo instrument from West Java, Indonesia. A conductor shows a hand sign for each note, and the players shake the matching instrument.
 
-The app runs in the browser. Video is processed on your own device and is not sent anywhere.
+**[Try it here](https://angklung-conductor.vercel.app)**, in Chrome on a laptop with a webcam. The app runs in the browser. Video is processed on your own device and is not sent anywhere.
 
 ## How to play
 
@@ -23,15 +23,49 @@ The **left hand** controls the rest:
 | Closed to open | 1 to 20 instruments |
 | Index finger up or down | One octave higher or lower |
 
-You can also record your own hand shapes, follow a song note by note from number notation, or play by touch and keyboard without a camera.
+You can also record your own hand shapes (all of them, or only the note you want to change), follow a song note by note from number notation, or play by touch and keyboard without a camera.
 
 ## How it works
 
-1. MediaPipe Hand Landmarker finds 21 points on each hand. This is a model trained by Google, used here as it is.
-2. `signs.js` turns those points into features, such as how straight each finger is and which way the palm faces.
-3. Written rules give each of the eight signs a score. If you recorded your own shapes, they are compared with the current hand using a nearest neighbour method, and the closest one wins.
-4. `motion.js` decides when a sign becomes a note, when a flick repeats it, and when a lowered hand should stay silent.
-5. `audio.js` plays the recorded samples. Each instrument gets slightly different timing, tuning and position, so that many of them sound like a group.
+![From a camera picture to a note: the hand, its 21 points, the measurements and the score of each sign](docs/how-it-works.svg)
+
+1. **Camera picture.** The browser reads the webcam. Nothing leaves your device.
+2. **Hand points.** MediaPipe Hand Landmarker finds 21 points on each hand. It is a pretrained model from Google, used here as it is.
+3. **Measurements.** The app turns the points into numbers, such as how straight each finger is and which way the palm faces.
+4. **Scores.** Written rules give each of the eight signs a score from those numbers, and the best score wins. If you recorded your own signs, the app also compares your hand with the recordings, using a nearest neighbour method.
+
+This is what happens on every camera frame:
+
+```mermaid
+flowchart TD
+    A[Webcam frame] --> B["MediaPipe hand model<br/>21 points per hand"]
+    B --> C{Which side of the screen?}
+    C -->|Right hand| D["Measure the hand<br/>fingers, palm, height"]
+    D --> E["Score the 8 signs<br/>rules and your recordings"]
+    E --> F{Hand resting or low?}
+    F -->|Yes| G[Silence]
+    F -->|No| H{Is the shape steady?}
+    H -->|Still changing| I[Wait a little longer]
+    H -->|Steady| J[New note]
+    D --> K{Small flick, same shape?}
+    K -->|Yes| L[Repeat the note]
+    C -->|Left hand| M["Chord, octave<br/>and number of instruments"]
+    J --> N[Angklung sound]
+    L --> N
+    M --> N
+```
+
+### Why La is a fist by default
+
+![All eight signs with the 21 points found by MediaPipe, and how the app reads each one](docs/signs-with-points.svg)
+
+These are real results: the hand model and the rules were run on the eight drawings, with Do placed low and High Do placed high in the picture. Seven signs are read correctly. The hanging La is read as Mi, because both are open hands with the palm down. That is why the app uses a fist at shoulder height for La.
+
+## If notes come late or wrong notes slip in
+
+- Set **Response** in Settings. Quick follows fast playing, Clean waits longer so fewer wrong notes slip in.
+- Open Settings and check the frames per second. Below about 20, add light in front of you, because many webcams slow down in the dark.
+- Record the sign that is misread again: click **Train signs** and pick that note.
 
 ## Run it
 

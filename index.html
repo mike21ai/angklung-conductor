@@ -73,7 +73,9 @@
           <canvas id="trainingSign"></canvas>
           <p id="trainingText"></p>
           <button class="primary" id="record">Record</button><button id="skipSign">Skip</button
-          ><button id="deleteTraining">Delete training</button><button id="finishTraining">Done</button>
+          ><button id="deleteSign">Delete</button><button id="deleteTraining">Delete all</button
+          ><button id="finishTraining">Done</button>
+          <div class="note-picker" id="notePicker" role="group" aria-label="Note to record"></div>
         </div>
       </section>
 
@@ -135,6 +137,13 @@
           >Octave (left index)<select id="octave">
             <option value="on">On</option>
             <option value="off">Off</option>
+          </select></label
+        >
+        <label title="Quick follows fast playing. Clean waits longer, so fewer wrong notes slip in between."
+          >Response<select id="response">
+            <option value="quick">Quick</option>
+            <option value="balanced" selected>Balanced</option>
+            <option value="clean">Clean</option>
           </select></label
         >
         <label

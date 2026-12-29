@@ -250,6 +250,23 @@ header h1 {
   width: 84px;
   height: 84px;
 }
+.note-picker {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.note-picker button {
+  min-height: 40px;
+  padding: 0 14px;
+}
+.note-picker .recorded::after {
+  content: ' ✓';
+}
+.note-picker button[aria-pressed='true'] {
+  background: var(--paper);
+  color: #33230a;
+}
 .training-bar[hidden],
 .start-screen[hidden] {
   display: none;

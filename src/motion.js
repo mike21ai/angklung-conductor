@@ -2,7 +2,8 @@
 // Positions are in units of image height, times in milliseconds.
 import { recordedHeight } from './signs.js';
 
-const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const distance = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+const SAME_SHAPE = 0.45;
 
 // A sign has to last a moment before it counts, and may be unclear for a moment without
 // ending the note.
@@ -30,12 +31,40 @@ export class NoteStabilizer {
   }
 }
 
+// How long a sign must last before it counts, for a hand that is still and for one that is changing shape.
+export const RESPONSES = {
+  quick: { steadyBelow: 11, steadyHold: 35, changingHold: 100 },
+  balanced: { steadyBelow: 8, steadyHold: 35, changingHold: 130 },
+  clean: { steadyBelow: 6, steadyHold: 35, changingHold: 180 },
+};
+
+// Measures how fast the hand shape changes, to tell a finished sign from one on its way to the next.
+export class ShapeWatcher {
+  constructor() {
+    this.reset();
+  }
+
+  reset() {
+    this.history = [];
+  }
+
+  // Returns the hold time for the current frame.
+  holdFor(vector, time, { steadyBelow, steadyHold, changingHold }) {
+    this.history.push({ vector, time });
+    while (this.history.length > 2 && time - this.history[1].time >= 70) this.history.shift();
+    if (this.history.length < 2) return changingHold;
+    const [first] = this.history;
+    const elapsed = Math.max(time - first.time, 70) / 1000;
+    return distance(vector, first.vector) / elapsed < steadyBelow ? steadyHold : changingHold;
+  }
+}
+
 // Speeds are in palm sizes per second.
 export const thresholdFromSensitivity = (sensitivity) => 3.3 - 2.8 * sensitivity;
 export const sensitivityFromThreshold = (threshold) => (3.3 - threshold) / 2.8;
 
 // Looks for a short jump in speed compared with the movement just before it, so a hand that
-// drifts slowly does not trigger a repeat.
+// drifts slowly does not trigger a repeat. A change of shape means the hand is leaving for another sign.
 export class FlickDetector {
   constructor(threshold = thresholdFromSensitivity(0.75)) {
     this.threshold = threshold;
@@ -46,6 +75,7 @@ export class FlickDetector {
     this.history = [];
     this.usualSpeed = 0.3;
     this.stroke = null;
+    this.shape = null;
     this.readyAt = 0;
     this.lastDirection = null;
     this.lastFlickAt = 0;
@@ -55,7 +85,9 @@ export class FlickDetector {
   }
 
   // points: [middle knuckle, mean fingertip]
-  update(points, palmSize, time) {
+  update(points, palmSize, time, shape = null) {
+    const previousShape = this.shape ?? shape;
+    this.shape = shape;
     this.palmSize = Math.max(palmSize, this.palmSize * 0.99, 0.04);
     this.history.push({ points, time });
     if (this.history.length > 3) this.history.shift();
@@ -70,6 +102,7 @@ export class FlickDetector {
     this.strength = Math.max(speed, this.strength * 0.88);
     if (!this.stroke) {
       this.watchForStroke(speed, movement, first.points, time);
+      if (this.stroke) this.stroke.shape = previousShape;
       return false;
     }
     if (speed > this.stroke.peak) Object.assign(this.stroke, { peak: speed, movement });
@@ -102,8 +135,10 @@ export class FlickDetector {
   }
 
   finishStroke(points, time) {
-    const { from, movement, peak } = this.stroke;
+    const { from, movement, peak, shape } = this.stroke;
     this.endStroke(time, 70);
+
+    if (shape && distance(shape, this.shape) > SAME_SHAPE) return false;
 
     const size = Math.hypot(...movement) || 1;
     const direction = movement.map((v) => v / size);
