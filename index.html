@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Angklung Conductor</title>
+    <meta name="description" content="Conduct an angklung ensemble with hand signs in front of a webcam." />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@400;600;700&display=swap"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header>
+        <h1>Angklung Conductor</h1>
+        <span id="status" role="status">Camera is off</span>
+        <button id="back" hidden>Back</button>
+      </header>
+
+      <section class="stage" aria-label="Stage">
+        <video id="video" playsinline muted></video>
+        <canvas id="overlay"></canvas>
+        <div class="readout" aria-live="off">
+          <div class="note-name" id="noteName"></div>
+          <p id="details"></p>
+        </div>
+        <button class="harmony-key" id="harmonyKey" aria-pressed="false">Harmony</button>
+        <div class="pads" id="pads"></div>
+        <div class="start-screen" id="startScreen">
+          <h2>Conduct an angklung ensemble with your hands</h2>
+          <ul>
+            <li><b>Right hand</b> makes the hand sign for a note. Hold it for a long note.</li>
+            <li><b>A small flick</b> of the right hand repeats the same note.</li>
+            <li>
+              <b>Left hand</b> raised adds harmony. A fist means few instruments, an open hand means many.
+              Point up or down to change octave.
+            </li>
+          </ul>
+          <p id="errorText" role="alert"></p>
+          <div class="row">
+            <button class="primary" id="cameraOn">Turn on camera</button
+            ><button id="noCamera">Play by touch or keyboard</button>
+          </div>
+          <small>Video is processed in this browser and is not sent anywhere.</small>
+        </div>
+        <div class="toolbar" id="toolbar">
+          <button id="signsButton" aria-pressed="false">Hand signs</button
+          ><button id="songsButton" aria-pressed="false">Songs</button
+          ><button id="settingsButton" aria-pressed="false">Settings</button>
+          <button id="trainButton">Train signs</button><button id="fullscreen">Full screen</button
+          ><button id="cameraOff">Turn off</button>
+        </div>
+        <p id="message" role="status"></p>
+        <div class="song-panel" id="songPanel">
+          <label for="exampleSelect">Pick an example, or paste number notation below</label>
+          <select id="exampleSelect"></select>
+          <textarea id="notation" rows="9" spellcheck="false" aria-label="Number notation"></textarea>
+          <p id="songInfo"></p>
+          <div><button class="primary" id="startSong">Start</button><button id="stopSong">Stop</button></div>
+        </div>
+        <div class="song-guide" id="songGuide" hidden>
+          <canvas id="nextSign"></canvas>
+          <div>
+            <p id="nextNote"></p>
+            <div id="noteRow"></div>
+            <p id="lyric"></p>
+          </div>
+          <div class="steps"><button id="previousNote">Back</button><button id="skipNote">Skip</button></div>
+        </div>
+        <div class="training-bar" id="trainingBar" hidden>
+          <canvas id="trainingSign"></canvas>
+          <p id="trainingText"></p>
+          <button class="primary" id="record">Record</button><button id="skipSign">Skip</button
+          ><button id="deleteTraining">Delete training</button><button id="finishTraining">Done</button>
+        </div>
+      </section>
+
+      <aside class="sign-guide" id="signGuide" aria-label="Hand signs, from high to low"></aside>
+
+      <section class="rack" aria-label="Angklung">
+        <canvas id="rack"></canvas>
+        <div class="rack-buttons" id="rackButtons"></div>
+      </section>
+
+      <section class="settings" aria-label="Settings">
+        <label
+          ><span>Instruments <output id="countValue">8</output></span
+          ><input type="range" id="count" min="1" max="20" value="8"
+        /></label>
+        <fieldset>
+          <legend>Left hand</legend>
+          <div class="choice">
+            <label
+              ><input type="radio" name="leftMode" value="raise" checked /><span>Raise: harmony</span></label
+            >
+            <label
+              ><input type="radio" name="leftMode" value="fingers" /><span>Fingers: pick chord</span></label
+            >
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Conductors</legend>
+          <div class="choice">
+            <label><input type="radio" name="people" value="1" checked /><span>1 person</span></label>
+            <label><input type="radio" name="people" value="2" /><span>2 people</span></label>
+          </div>
+        </fieldset>
+        <label
+          >Key (Do =)<select id="keySelect">
+            <option value="-5">Low G</option>
+            <option value="-3">Low A</option>
+            <option value="0" selected>C</option>
+            <option value="2">D</option>
+            <option value="4">E</option>
+            <option value="5">F</option>
+          </select></label
+        >
+        <label
+          title="The bar shows how strong your movement is. The note repeats when the bar passes the line."
+          ><span>Flick sensitivity</span
+          ><span class="meter"><i id="flickLevel"></i><b id="flickLine"></b></span
+          ><input type="range" id="sensitivity" min="0" max="100" value="75"
+        /></label>
+        <label>Hand shape tolerance<input type="range" id="looseness" min="0" max="100" value="60" /></label>
+        <label
+          >La hand shape<select id="laShape">
+            <option value="fist">Fist at shoulder height</option>
+            <option value="hanging">Hanging hand</option>
+            <option value="custom">Record my own</option>
+          </select></label
+        >
+        <label
+          >Octave (left index)<select id="octave">
+            <option value="on">On</option>
+            <option value="off">Off</option>
+          </select></label
+        >
+        <label
+          >Note length<select id="noteLength">
+            <option value="0">For as long as it is held</option>
+            <option value="1.5">Medium, 1.5 seconds</option>
+            <option value="0.22">Short, one strike</option>
+          </select></label
+        >
+        <label>Volume<input type="range" id="volume" min="0" max="100" value="80" /></label>
+        <label
+          >Main hand<select id="mainHand">
+            <option value="right">Right</option>
+            <option value="left">Left</option>
+          </select></label
+        >
+        <p id="info"></p>
+      </section>
+      <p class="credits">
+        Keyboard without the camera: Q to U are high notes, A to J normal, Z to M low. Hold space for harmony,
+        use up and down arrows for the number of instruments. Sound: Bandung angklung by
+        <a href="https://freesound.org/people/Parking%20Sun/packs/4799/">Parking Sun, Freesound</a> (CC BY),
+        retuned and looped. Hand tracking: MediaPipe (Apache 2.0).
+      </p>
+    </div>
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "angklung-conductor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Conduct an angklung ensemble with hand signs in front of a webcam",
+  "type": "module",
+  "scripts": {
+    "start": "npx serve .",
+    "test": "node --test"
+  }
+}
