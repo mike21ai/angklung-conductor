@@ -292,6 +292,13 @@ function drawAngklung(g, x, y, size, angle, isLit) {
   g.restore();
 }
 
+// High Do has its own column only when it has its own sign.
+function rackColumn({ note, octave }) {
+  const isHighDo = note === 7 || (note === 0 && octave === 1);
+  if (isHighDo) return settings.signCount === 8 ? 7 : 0;
+  return note;
+}
+
 // How many instruments sound in each column, for the melody and for the chord.
 function countPlaying() {
   const melody = Array(8).fill(0);
@@ -301,8 +308,7 @@ function countPlaying() {
     if (!sound || sound.note === null) continue;
     const hasEnded = audio.noteLength && performance.now() - soundedAt > audio.noteLength * 1000 + 250;
     if (hasEnded) continue;
-    const isHighDo = sound.note === 0 && sound.octave === 1;
-    const played = isHighDo ? 7 : sound.note;
+    const played = rackColumn(sound);
     melody[played] = Math.max(melody[played], sound.players.melody);
     if (!sound.chord) continue;
     chordSemitones(sound.chord).forEach((semi, i) => {
@@ -318,14 +324,15 @@ export function drawRack(time) {
   if (h < 60) return;
   const onlyPlaying = isCameraOn();
   const baseHeight = onlyPlaying ? 14 : 34;
-  const columnWidth = w / 8;
+  const columns = settings.signCount;
+  const columnWidth = w / columns;
   if (!onlyPlaying) {
     g.fillStyle = COLORS.dark;
     g.fillRect(0, h - baseHeight, w, baseHeight);
   }
 
   const { melody, chord } = countPlaying();
-  for (let column = 0; column < 8; column++) {
+  for (let column = 0; column < columns; column++) {
     const players = Math.max(melody[column], chord[column]);
     if (onlyPlaying && !players) continue;
     const x = columnWidth * (column + 0.5);

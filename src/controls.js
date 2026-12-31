@@ -66,6 +66,7 @@ function setOctaveControl(isOn) {
   state.guideShownAt = performance.now();
   conductors.forEach((conductor) => conductor.octaveControl.reset());
   refreshSigns();
+  refreshRackButtons();
   if (isOn) document.querySelector('input[name=leftMode][value=raise]').checked = true;
   notify(
     isOn
@@ -145,6 +146,10 @@ function bindPad(button) {
   button.oncontextmenu = (e) => e.preventDefault();
 }
 
+function refreshRackButtons() {
+  $('rackButtons').lastElementChild.hidden = settings.signCount < 8;
+}
+
 function createPads() {
   const pad = (note, octave, hint, style = '') =>
     `<button data-note="${note}" data-octave="${octave}" class="${style}">${NOTE_NAMES[note]} <i>${hint}</i></button>`;
@@ -154,6 +159,7 @@ function createPads() {
   $('pads').innerHTML = OCTAVE_ROWS.map(row).join('');
   $('rackButtons').innerHTML = NOTE_NAMES.map((_, note) => pad(note, 0, note + 1)).join('');
   document.querySelectorAll('#pads button, #rackButtons button').forEach(bindPad);
+  refreshRackButtons();
 }
 
 async function startWithoutCamera() {
