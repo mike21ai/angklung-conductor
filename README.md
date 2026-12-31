@@ -88,7 +88,9 @@ flowchart LR
     B -->|No| Q3{"3. How open<br/>is the hand?"}
 
     Q1 -->|No| H0[Melody only]
-    Q1 -->|Yes| H1["Add the chord that fits the note<br/>Do, Mi, Sol: chord I<br/>Fa, La: chord IV<br/>Re, Si: chord V"]
+    Q1 -->|Yes| C{"Playing a song<br/>with chords?"}
+    C -->|Yes| H1["Add the chord<br/>written in the song"]
+    C -->|No| H2["Add the chord that fits the note<br/>Do, Mi, Sol: chord I<br/>Fa, La: chord IV<br/>Re, Si: chord V"]
 
     Q2 -->|Up| O1[High octave]
     Q2 -->|Down| O2[Low octave]
@@ -100,6 +102,8 @@ flowchart LR
 ```
 
 - The number of instruments stays the same while the index finger is pointing, so changing the octave does not make the sound smaller.
+- The left hand turns the chord on and off. It does not choose which chord is played, because that comes from the song or from the note in the right hand.
+- Free playing changes the chord with almost every note, which can sound restless. The example songs keep one chord for several notes. To do the same in your own song, write the chord in front of the notes, such as `[I]3 3 4 5 [V]5 4 3 2`. The chords are I, ii, iii, IV, V and vi.
 - A chord needs at least 4 instruments, so a raised fist plays 4 and not 1.
 - A new octave starts with the next note. If you keep holding a note, it changes after about 0.2 seconds.
 - In Settings, **Fingers: pick chord** lets you choose the chord yourself with 0 to 5 raised fingers. Octave control is off in that mode.

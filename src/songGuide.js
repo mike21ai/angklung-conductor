@@ -44,8 +44,12 @@ function drawSongGuide() {
   drawSign($('nextSign'), current.note);
 }
 
+// Returns the chord written in the song for this note, or null when there is none.
 export function advanceSong(note, octave) {
-  if (state.songGuide?.accept(note, octave)) drawSongGuide();
+  const expected = state.songGuide?.current;
+  if (!state.songGuide?.accept(note, octave)) return null;
+  drawSongGuide();
+  return expected.chord;
 }
 
 export function stepBack() {

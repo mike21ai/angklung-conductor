@@ -9,16 +9,17 @@ export const CHORDS = {
   V: [7, 11, 2],
   vi: [9, 0, 4],
 };
-// Chord played under each note, from Do to high Do.
+// Chord played under each note when the song does not name one, from Do to high Do.
 export const AUTO_CHORDS = ['I', 'V', 'I', 'IV', 'I', 'IV', 'V', 'I'];
 // Chord picked by the number of raised fingers, from 0 to 5.
 export const FINGER_CHORDS = ['vi', 'I', 'ii', 'iii', 'IV', 'V'];
 
 export const noteSemitone = (note) => MAJOR_SCALE[note];
 
-// Keeps chord notes below the melody.
+// Places every chord note in the octave below Do, so the melody stays on top and the chord notes
+// move only a step or two when the chord changes.
 export const chordSemitones = (chord) =>
-  CHORDS[chord].map((semi) => (semi >= 7 ? semi - 12 : semi)).sort((a, b) => a - b);
+  CHORDS[chord].map((semi) => (semi === 0 ? 0 : semi - 12)).sort((a, b) => a - b);
 
 export function splitPlayers(count, withChord) {
   if (!withChord) return { melody: count, chord: [0, 0, 0], total: count };

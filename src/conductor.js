@@ -5,7 +5,7 @@ import { $, MAX_PLAYERS, assetUrl, audio, conductors, keyInput, settings, state 
 
 const PITCH_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const MELODY_LOUDNESS = { '-1': 0.78, 0: 0.62, 1: 0.5 };
-const CHORD_LOUDNESS = 0.4;
+const CHORD_LOUDNESS = 0.25;
 
 export const prepareAudio = () => audio.prepare(assetUrl('assets/sounds/'));
 
@@ -25,23 +25,24 @@ function currentChord(conductor, note) {
   const harmony = conductor.harmony || (conductor.index === 0 && keyInput.harmony);
   if (note === null || !harmony) return null;
   const pickedByHand = settings.leftMode === 'fingers' && conductor.harmony && conductor.fingerChord !== null;
-  return pickedByHand ? FINGER_CHORDS[conductor.fingerChord] : AUTO_CHORDS[note];
+  if (pickedByHand) return FINGER_CHORDS[conductor.fingerChord];
+  return conductor.songChord ?? AUTO_CHORDS[note];
 }
 
 export function updateSound(conductor, restrike = false) {
   const { note, octave } = currentNote(conductor);
+  const pitch = note === null ? null : noteSemitone(note) + 12 * octave;
+  const isNewNote = note !== null && (restrike || pitch !== conductor.lastPitch);
+  if (isNewNote) conductor.songChord = advanceSong(note, octave);
   const chord = currentChord(conductor, note);
   const players = splitPlayers(state.count, chord !== null);
-  const pitch = note === null ? null : noteSemitone(note) + 12 * octave;
   const key = [note, octave, chord, state.count, audio.keyOffset].join();
   conductor.sound = { note, octave, chord, players };
   if (key === conductor.lastKey && !restrike) return;
 
-  const isNewNote = note !== null && (restrike || pitch !== conductor.lastPitch);
   if (isNewNote) {
     conductor.pulse = 1;
     conductor.soundedAt = performance.now();
-    advanceSong(note, octave);
   }
   conductor.lastKey = key;
   conductor.lastPitch = pitch;
