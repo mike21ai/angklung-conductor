@@ -286,8 +286,7 @@ header h1 {
   overflow: hidden;
   background: var(--deep);
 }
-.camera-on header,
-.camera-on .credits {
+.camera-on header {
   display: none;
 }
 .camera-on .stage {
@@ -716,17 +715,6 @@ header h1 {
 #info:empty {
   display: none;
 }
-.credits {
-  grid-column: 1/-1;
-  margin: 0;
-  padding: 0 20px 14px;
-  background: var(--deep);
-  color: var(--muted);
-  font-size: 13px;
-}
-.credits a {
-  color: inherit;
-}
 @media (max-width: 860px) {
   .app {
     grid-template: auto minmax(380px, 58dvh) auto 150px auto auto/minmax(0, 1fr);
@@ -790,4 +778,7 @@ header h1 {
 }
 .sign-guide p {
   margin: 0;
+}
+.start-screen small a {
+  color: inherit;
 }

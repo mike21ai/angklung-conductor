@@ -27,6 +27,14 @@ The **left hand** controls the rest:
 
 You can also record your own hand shapes (all of them, or only the note you want to change), follow a song note by note from number notation, or play by touch and keyboard without a camera.
 
+Without a camera, these keys play the instrument:
+
+| Key | Result |
+| --- | --- |
+| `Q` to `U`, `A` to `J`, `Z` to `M` | High, normal and low notes |
+| `Space` | Adds a chord |
+| `Up` and `Down` | More or fewer instruments |
+
 ## How it works
 
 ![From a camera picture to a note: the hand, its 21 points, the measurements and the score of each sign](docs/how-it-works.svg)
