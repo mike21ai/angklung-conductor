@@ -44,26 +44,65 @@ Without a camera, these keys play the instrument:
 3. **Measurements.** The app turns the points into numbers, such as how straight each finger is and which way the palm faces.
 4. **Scores.** Written rules give each of the seven signs a score from those numbers, and the best score wins. If you recorded your own signs, the app also compares your hand with the recordings, using a nearest neighbour method.
 
-This is what happens on every camera frame:
+The three diagrams below show what happens on every camera frame. The app first decides which hand is which, then reads each hand on its own, and combines the results into one sound.
 
 ```mermaid
 flowchart TD
-    A[Webcam frame] --> B["MediaPipe hand model<br/>21 points per hand"]
-    B --> C{Which side of the screen?}
-    C -->|Right hand| D["Measure the hand<br/>fingers, palm, height"]
-    D --> E["Score the 7 signs<br/>rules and your recordings"]
-    E --> F{Hand resting or low?}
-    F -->|Yes| G[Silence]
-    F -->|No| H{Is the shape steady?}
-    H -->|Still changing| I[Wait a little longer]
-    H -->|Steady| J[New note]
-    D --> K{Small flick, same shape?}
-    K -->|Yes| L[Repeat the note]
-    C -->|Left hand| M["Chord, octave<br/>and number of instruments"]
-    J --> N[Angklung sound]
-    L --> N
-    M --> N
+    A[Webcam frame] --> B["MediaPipe finds<br/>21 points on each hand"]
+    B --> C{"Which side of<br/>the screen?"}
+    C -->|Right side| R["Right hand<br/>chooses the note"]
+    C -->|Left side| L["Left hand<br/>chooses chord, octave<br/>and number of instruments"]
+    R --> S[Angklung sound]
+    L --> S
 ```
+
+#### Right hand: which note?
+
+```mermaid
+flowchart TD
+    A["Right hand points"] --> B{"Hand lowered or<br/>hanging down?"}
+    B -->|Yes| Z[Silence]
+    B -->|No| C["Measure the hand:<br/>straight fingers, thumb,<br/>palm direction, height"]
+    C --> D["Score the 7 signs<br/>with rules and your recordings"]
+    D --> E{"Is the best score<br/>high enough?"}
+    E -->|No| F["Keep the last note briefly,<br/>then go silent"]
+    E -->|Yes| G{"Same sign as<br/>the note playing?"}
+    G -->|No| H{"Is the hand shape<br/>steady?"}
+    H -->|Still changing| I["Wait a little longer,<br/>so signs in between are skipped"]
+    H -->|Steady| J["Play the new note:<br/>Do, Re, Mi, Fa, Sol, La or Si"]
+    G -->|Yes| K{"Small flick?"}
+    K -->|Yes| M[Repeat the note]
+    K -->|No| N[Keep the note sounding]
+```
+
+#### Left hand: three separate questions
+
+The left hand answers three questions at the same time, so a raised hand with the index finger up gives a chord and high notes together.
+
+```mermaid
+flowchart LR
+    A["Left hand points"] --> B{"Hand lowered or<br/>out of the picture?"}
+    B -->|Yes| Z["Melody only, normal octave,<br/>same number of instruments"]
+    B -->|No| Q1{"1. Above the<br/>harmony line?"}
+    B -->|No| Q2{"2. Only the index<br/>finger pointing?"}
+    B -->|No| Q3{"3. How open<br/>is the hand?"}
+
+    Q1 -->|No| H0[Melody only]
+    Q1 -->|Yes| H1["Add the chord that fits the note<br/>Do, Mi, Sol: chord I<br/>Fa, La: chord IV<br/>Re, Si: chord V"]
+
+    Q2 -->|Up| O1[High octave]
+    Q2 -->|Down| O2[Low octave]
+    Q2 -->|No| O0[Normal octave]
+
+    Q3 -->|Fist| N1[1 instrument]
+    Q3 -->|Half open| N2[About 10 instruments]
+    Q3 -->|Fully open| N3[20 instruments]
+```
+
+- The number of instruments stays the same while the index finger is pointing, so changing the octave does not make the sound smaller.
+- A chord needs at least 4 instruments, so a raised fist plays 4 and not 1.
+- A new octave starts with the next note. If you keep holding a note, it changes after about 0.2 seconds.
+- In Settings, **Fingers: pick chord** lets you choose the chord yourself with 0 to 5 raised fingers. Octave control is off in that mode.
 
 ### Why La is a fist by default
 
